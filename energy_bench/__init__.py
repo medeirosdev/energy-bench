@@ -13,6 +13,7 @@ from energy_bench.meter import (
     MeasurementWarning,
     Reading,
 )
+from energy_bench.recommend import Recommendation, compare_strategies, recommend
 from energy_bench.report import CellReport, RepResult, measure
 from energy_bench.sweep import SweepPoint, SweepReport, sweep
 from energy_bench.task import (
@@ -28,11 +29,14 @@ __version__ = "0.0.0"
 __all__ = [
     "measure",
     "sweep",
+    "recommend",
+    "compare_strategies",
     "MeasureConfig",
     "CellReport",
     "RepResult",
     "SweepPoint",
     "SweepReport",
+    "Recommendation",
     "Task",
     "BUILTIN_TASKS",
     "load_task",
