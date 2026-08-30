@@ -1,5 +1,11 @@
 """energy-bench: reproducible energy measurement for local LLM inference."""
 
+from energy_bench.backends.base import (
+    Backend,
+    BackendError,
+    BackendOOM,
+    Generation,
+)
 from energy_bench.config import MeasureConfig
 from energy_bench.task import (
     BUILTIN_TASKS,
@@ -18,5 +24,9 @@ __all__ = [
     "load_task",
     "prepare_task",
     "task_from_examples",
+    "Backend",
+    "Generation",
+    "BackendError",
+    "BackendOOM",
     "__version__",
 ]
