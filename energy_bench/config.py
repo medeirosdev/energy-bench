@@ -1,17 +1,18 @@
 """Measurement configuration.
 
 ``MeasureConfig`` holds the knobs of the measurement protocol: how many
-repetitions to time, how long to sample the idle baseline, the decoding
-settings. It carries no GPU or model state -- it is a plain, validated value
+repetitions to time, how long to sample the idle baseline, the generation
+cap. It carries no GPU or model state -- it is a plain, validated value
 object handed to ``measure()``.
 
 The defaults reproduce the protocol validated in the BIOSPaper study
-(3 reps, 3 warm-up generations, 5 s idle baseline, seed 42), which measured
-energy with a coefficient of variation of 0.83% on an L40S.
+(3 reps, 3 warm-up generations, 5 s idle baseline), which measured energy
+with a coefficient of variation of 0.83% on an L40S.
 
-Decoding is always greedy -- it is a premise of the whole project (the only
-reproducible choice; sampling noise would swamp the energy signal), not a
-parameter, so there is no knob for it here.
+Two things are *not* knobs here, on purpose: decoding is always greedy (the
+only reproducible choice; sampling noise would swamp the energy signal), and
+seeding is the backend's job -- the seed that matters for a measurement is
+which examples the task froze, and that lives on the :class:`~energy_bench.task.Task`.
 """
 
 from __future__ import annotations
@@ -36,7 +37,6 @@ class MeasureConfig:
             default" (32 for mmlu, 256 for gsm8k / summarization).
         limit: Evaluate only the first N examples of the task. ``None`` or 0
             means all of them.
-        seed: Seed fixed before generation, for reproducibility.
     """
 
     reps: int = 3
@@ -44,7 +44,6 @@ class MeasureConfig:
     idle_seconds: float = 5.0
     max_new_tokens: int | None = None
     limit: int | None = None
-    seed: int = 42
 
     def __post_init__(self) -> None:
         if self.reps < 1:

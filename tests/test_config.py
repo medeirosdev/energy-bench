@@ -10,7 +10,6 @@ def test_defaults_reproduce_the_bios_protocol():
     assert c.reps == 3
     assert c.warmup == 3
     assert c.idle_seconds == 5.0
-    assert c.seed == 42
     assert c.max_new_tokens is None
     assert c.limit is None
 
