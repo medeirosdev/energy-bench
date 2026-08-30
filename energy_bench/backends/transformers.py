@@ -128,7 +128,12 @@ class TransformersBackend(Backend):
             raise BackendOOM(f"OOM loading {model} ({precision}): {e}") from e
         except Exception as e:
             self.close()
-            raise BackendError(f"failed to load {model} ({precision}): {e}") from e
+            hint = ""
+            if precision in ("int4", "int8") and "bitsandbytes" in str(e).lower():
+                hint = " -- int4/int8 need: pip install energy-bench[bnb]"
+            raise BackendError(
+                f"failed to load {model} ({precision}): {e}{hint}"
+            ) from e
 
     # -- Backend ----------------------------------------------------------
 

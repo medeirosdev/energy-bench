@@ -171,6 +171,25 @@ def test_context_manager_closes():
     assert nvml.shutdown_calls == 0  # injected, still not owned
 
 
+def test_use_after_close_is_an_error():
+    meter = EnergyMeter(nvml=FakeNvml())
+    meter.close()
+    with pytest.raises(MeasurementError, match="closed"):
+        meter.idle_baseline(1.0)
+    with pytest.raises(MeasurementError, match="closed"):
+        with meter.session():
+            pass
+
+
+def test_close_is_idempotent_for_an_owned_nvml():
+    nvml = FakeNvml()
+    meter = EnergyMeter(nvml=nvml)
+    meter._owns_nvml = True  # pretend the meter created it
+    meter.close()
+    meter.close()
+    assert nvml.shutdown_calls == 1
+
+
 def test_snapshot_shape():
     snap = EnergyMeter(nvml=FakeNvml()).snapshot()
     assert snap["gpu"] == "FakeGPU L40S"

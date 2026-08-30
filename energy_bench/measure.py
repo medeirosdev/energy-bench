@@ -202,7 +202,8 @@ class _Sampler:
 class _Session:
     """Handed to the ``with meter.session()`` body; ``reading`` is set on exit."""
 
-    reading: Reading | None = None
+    def __init__(self) -> None:
+        self.reading: Reading | None = None
 
 
 class EnergyMeter:
@@ -233,6 +234,7 @@ class EnergyMeter:
         self._clock = clock
         self._sleep = sleep
         self._interval = sample_interval
+        self._closed = False
 
         count = self._nvml.count()
         if count < 1:
@@ -322,6 +324,8 @@ class EnergyMeter:
 
     def idle_baseline(self, seconds: float) -> float:
         """Idle power in watts. Call with the model loaded but not running."""
+        if self._closed:
+            raise MeasurementError("meter is closed")
         if seconds <= 0:
             return 0.0
         if self._has_counter:
@@ -345,25 +349,28 @@ class EnergyMeter:
         first) and that the measured work returns only once its GPU work is
         done. ``session.reading`` is populated when the block exits.
         """
-        handle = _Session()
+        if self._closed:
+            raise MeasurementError("meter is closed")
+        state = _Session()
         sampler = _Sampler(self._nvml, self._handle, self._interval, self._clock)
         e0 = self._energy_j() if self._has_counter else None
         t0 = self._clock()
         sampler.start()
         try:
-            yield handle
+            yield state
         finally:
             sampler.stop()
+            samples = list(sampler.samples)
             dt = max(0.0, self._clock() - t0)
-            mean, mx, mn = _stats(sampler.samples)
+            mean, mx, mn = _stats(samples)
             if self._has_counter and e0 is not None:
                 gross = self._energy_j() - e0
                 method = "energy_counter"
             else:
-                gross = _integrate(sampler.samples)
+                gross = _integrate(samples)
                 method = "power_integration"
             temp, clock = self._thermals()
-            handle.reading = Reading(
+            state.reading = Reading(
                 energy_j=round(gross, 3),
                 energy_j_net=round(gross - idle_w * dt, 3),
                 duration_s=round(dt, 3),
@@ -371,7 +378,7 @@ class EnergyMeter:
                 power_mean_w=_round(mean),
                 power_max_w=_round(mx),
                 power_min_w=_round(mn),
-                power_samples=len(sampler.samples),
+                power_samples=len(samples),
                 gpu_temp_c=temp,
                 sm_clock_mhz=clock,
                 method=method,
@@ -380,6 +387,9 @@ class EnergyMeter:
     # -- lifecycle ------------------------------------------------------
 
     def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
         if self._owns_nvml:
             self._nvml.shutdown()
 

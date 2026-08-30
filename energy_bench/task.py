@@ -86,7 +86,7 @@ class Task:
             "source": self.source,
             "seed": self.seed,
             "n": len(self.examples),
-            "examples": self.examples,
+            "examples": list(self.examples),
         }
 
     def save(self, path: str | Path) -> None:
