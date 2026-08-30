@@ -14,6 +14,7 @@ from energy_bench.meter import (
     Reading,
 )
 from energy_bench.report import CellReport, RepResult, measure
+from energy_bench.sweep import SweepPoint, SweepReport, sweep
 from energy_bench.task import (
     BUILTIN_TASKS,
     Task,
@@ -26,9 +27,12 @@ __version__ = "0.0.0"
 
 __all__ = [
     "measure",
+    "sweep",
     "MeasureConfig",
     "CellReport",
     "RepResult",
+    "SweepPoint",
+    "SweepReport",
     "Task",
     "BUILTIN_TASKS",
     "load_task",
