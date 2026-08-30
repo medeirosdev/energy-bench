@@ -6,8 +6,12 @@ settings. It carries no GPU or model state -- it is a plain, validated value
 object handed to ``measure()``.
 
 The defaults reproduce the protocol validated in the BIOSPaper study
-(3 reps, 3 warm-up generations, 5 s idle baseline, greedy decoding, seed 42),
-which measured energy with a coefficient of variation of 0.83% on an L40S.
+(3 reps, 3 warm-up generations, 5 s idle baseline, seed 42), which measured
+energy with a coefficient of variation of 0.83% on an L40S.
+
+Decoding is always greedy -- it is a premise of the whole project (the only
+reproducible choice; sampling noise would swamp the energy signal), not a
+parameter, so there is no knob for it here.
 """
 
 from __future__ import annotations
@@ -33,9 +37,6 @@ class MeasureConfig:
         limit: Evaluate only the first N examples of the task. ``None`` or 0
             means all of them.
         seed: Seed fixed before generation, for reproducibility.
-        greedy: Greedy decoding (``do_sample=False``). The only reproducible
-            choice and the project default; sampling would add run-to-run
-            noise that swamps the energy signal.
     """
 
     reps: int = 3
@@ -44,7 +45,6 @@ class MeasureConfig:
     max_new_tokens: int | None = None
     limit: int | None = None
     seed: int = 42
-    greedy: bool = True
 
     def __post_init__(self) -> None:
         if self.reps < 1:
