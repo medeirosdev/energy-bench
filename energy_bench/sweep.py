@@ -207,7 +207,7 @@ def sweep(
 
         try:
             backend = make_backend(point)
-        except Exception as e:  # noqa: BLE001 - reported or re-raised below
+        except Exception as e:
             if on_error == "raise":
                 raise
             failures[point.label] = f"backend build failed: {e}"
@@ -217,7 +217,9 @@ def sweep(
             cells[point.label] = measure(
                 backend, task, point_config, meter=meter, progress=cell_progress
             )
-        except (BackendError, MeasurementError, ValueError) as e:
+        except (BackendError, MeasurementError) as e:
+            # a config that breaks on this model (the study's C2/C3); a
+            # ValueError from measure() is structural and still propagates
             if on_error == "raise":
                 raise
             failures[point.label] = str(e)
