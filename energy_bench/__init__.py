@@ -7,6 +7,12 @@ from energy_bench.backends.base import (
     Generation,
 )
 from energy_bench.config import MeasureConfig
+from energy_bench.measure import (
+    EnergyMeter,
+    MeasurementError,
+    MeasurementWarning,
+    Reading,
+)
 from energy_bench.task import (
     BUILTIN_TASKS,
     Task,
@@ -28,5 +34,9 @@ __all__ = [
     "Generation",
     "BackendError",
     "BackendOOM",
+    "EnergyMeter",
+    "Reading",
+    "MeasurementError",
+    "MeasurementWarning",
     "__version__",
 ]

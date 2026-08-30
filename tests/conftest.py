@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from energy_bench.backends.base import Backend, BackendOOM, Generation
@@ -70,3 +72,88 @@ class FakeBackend(Backend):
 @pytest.fixture
 def fake_backend() -> FakeBackend:
     return FakeBackend()
+
+
+class VClock:
+    """Virtual clock. ``vc()`` reads the time; ``vc.sleep(s)`` advances it."""
+
+    def __init__(self) -> None:
+        self.t = 0.0
+
+    def __call__(self) -> float:
+        return self.t
+
+    def sleep(self, seconds: float) -> None:
+        self.t += max(0.0, seconds)
+
+
+class FakeNvml:
+    """`Nvml` with a virtual energy integrator. No GPU, no real time.
+
+    Energy accumulates as ``power_w * elapsed`` using whatever clock is
+    passed in (a :class:`VClock` in time-sensitive tests). ``set_power``
+    settles the accumulator and switches the rate, so a test can model
+    "idle, then busy".
+    """
+
+    def __init__(
+        self,
+        *,
+        devices: tuple[str, ...] = ("GPU-fake-0000-0000",),
+        clock=time.perf_counter,
+        has_energy: bool = True,
+        power_w: float = 60.0,
+        temp_c: int = 42,
+        sm_clock_mhz: int = 1800,
+    ) -> None:
+        self._devices = list(devices)
+        self._clock = clock
+        self._has_energy = has_energy
+        self._power_w = power_w
+        self._temp_c = temp_c
+        self._sm_clock_mhz = sm_clock_mhz
+        self._acc_mj = 0.0
+        self._last_t = clock()
+        self.shutdown_calls = 0
+
+    def _advance(self) -> None:
+        now = self._clock()
+        self._acc_mj += max(0.0, now - self._last_t) * self._power_w * 1000.0
+        self._last_t = now
+
+    def set_power(self, watts: float) -> None:
+        self._advance()
+        self._power_w = watts
+
+    # --- Nvml protocol ---
+    def count(self) -> int:
+        return len(self._devices)
+
+    def handle_by_index(self, index: int) -> int:
+        if not 0 <= index < len(self._devices):
+            raise IndexError(index)
+        return index
+
+    def uuid(self, handle: int) -> str:
+        return self._devices[handle]
+
+    def name(self, handle: int) -> str:
+        return "FakeGPU L40S"
+
+    def energy_mj(self, handle: int) -> int:
+        if not self._has_energy:
+            raise RuntimeError("no accumulated-energy counter on this device")
+        self._advance()
+        return int(self._acc_mj)
+
+    def power_mw(self, handle: int) -> int:
+        return int(self._power_w * 1000)
+
+    def temperature_c(self, handle: int) -> int:
+        return self._temp_c
+
+    def sm_clock_mhz(self, handle: int) -> int:
+        return self._sm_clock_mhz
+
+    def shutdown(self) -> None:
+        self.shutdown_calls += 1
