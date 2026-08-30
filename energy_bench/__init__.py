@@ -13,6 +13,7 @@ from energy_bench.meter import (
     MeasurementWarning,
     Reading,
 )
+from energy_bench.report import CellReport, RepResult, measure
 from energy_bench.task import (
     BUILTIN_TASKS,
     Task,
@@ -24,7 +25,10 @@ from energy_bench.task import (
 __version__ = "0.0.0"
 
 __all__ = [
+    "measure",
     "MeasureConfig",
+    "CellReport",
+    "RepResult",
     "Task",
     "BUILTIN_TASKS",
     "load_task",
