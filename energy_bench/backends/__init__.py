@@ -7,5 +7,12 @@ from energy_bench.backends.base import (
     BackendOOM,
     Generation,
 )
+from energy_bench.backends.conformance import assert_backend_contract
 
-__all__ = ["Backend", "BackendError", "BackendOOM", "Generation"]
+__all__ = [
+    "Backend",
+    "BackendError",
+    "BackendOOM",
+    "Generation",
+    "assert_backend_contract",
+]

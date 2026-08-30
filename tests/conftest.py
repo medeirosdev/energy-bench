@@ -6,7 +6,12 @@ import time
 
 import pytest
 
-from energy_bench.backends.base import Backend, BackendOOM, Generation
+from energy_bench.backends.base import (
+    Backend,
+    BackendError,
+    BackendOOM,
+    Generation,
+)
 
 
 class FakeBackend(Backend):
@@ -56,7 +61,7 @@ class FakeBackend(Backend):
         self, prompts: list[str], *, max_new_tokens: int
     ) -> list[Generation]:
         if self.closed:
-            raise RuntimeError("generate() after close()")
+            raise BackendError("generate() after close()")
         self.calls.append((list(prompts), max_new_tokens))
         if self._nvml is not None and self._busy_w is not None:
             self._nvml.set_power(self._busy_w)
