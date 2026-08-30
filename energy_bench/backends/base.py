@@ -71,7 +71,9 @@ class Backend(ABC):
         """Generate one response per prompt, in order.
 
         Each prompt is the user-turn content; the backend applies its own
-        chat template. Must return exactly ``len(prompts)`` items.
+        chat template. Must return exactly ``len(prompts)`` items, and must
+        not return until all GPU work for the batch is complete -- the meter
+        reads the energy counter the instant this call returns.
 
         Raises:
             BackendOOM: on CUDA out-of-memory.
@@ -99,6 +101,14 @@ class Backend(ABC):
         plus the versions of the libraries that affect the numbers.
         """
         return {"backend": self.name}
+
+    def synchronize(self) -> None:
+        """Block until pending GPU work is done. Default: no-op.
+
+        The meter calls this before reading the idle baseline, so the reading
+        is not polluted by tail work from loading or warm-up. Override on a
+        backend that can leave the GPU busy.
+        """
 
     def close(self) -> None:
         """Release the model and GPU memory. Idempotent; safe to call twice."""
