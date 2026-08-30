@@ -77,6 +77,8 @@ class CellReport:
     method: str
     reps: list[RepResult]
     generations: list[dict[str, Any]]
+    task_source: str | None = None
+    task_seed: int | None = None
 
     # -- aggregates ------------------------------------------------------
 
@@ -150,6 +152,8 @@ class CellReport:
     def to_dict(self, *, include_generations: bool = True) -> dict[str, Any]:
         out: dict[str, Any] = {
             "task": self.task,
+            "task_source": self.task_source,
+            "task_seed": self.task_seed,
             "metric": self.metric,
             "n_examples": self.n_examples,
             "reps": len(self.reps),
@@ -289,6 +293,8 @@ def measure(
 
         return CellReport(
             task=task.name,
+            task_source=task.source,
+            task_seed=task.seed,
             metric=task.metric,
             n_examples=len(examples),
             backend=backend.info(),

@@ -19,6 +19,8 @@ def echo_task(n: int = 3, *, scored: bool = True) -> Task:
         else (lambda ex, out: None),
         metric="accuracy",
         max_new_tokens=16,
+        source="synthetic:echo",
+        seed=7,
     )
 
 
@@ -187,6 +189,8 @@ def test_to_dict_and_save_round_trip(tmp_path):
     )
     d = report.to_dict()
     assert d["task"] == "echo"
+    assert d["task_source"] == "synthetic:echo"
+    assert d["task_seed"] == 7
     assert d["reps"] == 2
     assert "energy_cv" in d and "energy_j_net_mean" in d
     assert len(d["reps_detail"]) == 2
