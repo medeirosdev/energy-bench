@@ -7,7 +7,7 @@ from energy_bench.backends.base import (
     Generation,
 )
 from energy_bench.config import MeasureConfig
-from energy_bench.measure import (
+from energy_bench.meter import (
     EnergyMeter,
     MeasurementError,
     MeasurementWarning,

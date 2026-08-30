@@ -4,7 +4,7 @@ energy-bench measures energy *around* text generation. The split is strict:
 
 * a **Backend** loads a model and generates text. It owns the GPU and the
   inference library. It does no energy bookkeeping.
-* the **EnergyMeter** (see :mod:`energy_bench.measure`) wraps a backend's
+* the **EnergyMeter** (see :mod:`energy_bench.meter`) wraps a backend's
   ``generate`` call with NVML counter reads and a power sampler. It does no
   model loading.
 

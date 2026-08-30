@@ -4,7 +4,7 @@ import warnings
 import pytest
 
 from energy_bench import EnergyMeter, MeasurementError, MeasurementWarning, Reading
-from energy_bench.measure import _Sampler, _integrate, _stats
+from energy_bench.meter import _Sampler, _integrate, _stats
 from tests.conftest import FakeNvml, VClock
 
 
