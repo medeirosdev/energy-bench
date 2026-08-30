@@ -42,10 +42,13 @@ class Task:
     Attributes:
         name: Task identifier (e.g. ``"mmlu"``).
         examples: The frozen list of examples.
-        render: ``example -> prompt string``. Pure, no side effects.
-        score: ``(example, model_output) -> float | None``. ``None`` means the
-            task has no per-example score here (summarization is graded later,
-            over all generations at once).
+        render: ``example -> prompt string``. Pure, no side effects. The
+            string is the user-turn content; the backend wraps it in its own
+            chat template.
+        score: ``(example, model_output) -> float | None``. ``model_output``
+            is the newly generated text only, never the prompt echo. ``None``
+            means the task has no per-example score here (summarization is
+            graded later, over all generations at once).
         metric: Name of the aggregate metric (``"accuracy"``, ``"exact_match"``,
             ``"rougeL"``).
         max_new_tokens: The task's natural generation cap, used when
@@ -110,6 +113,8 @@ def _mmlu_render(ex: Example) -> str:
 
 
 def _mmlu_score(ex: Example, output: str) -> float:
+    # First standalone A/B/C/D in the generated text. Fragile if the model
+    # writes prose before the letter; the prompt asks for the letter alone.
     m = re.search(r"\b([ABCD])\b", output.strip().upper())
     picked = _MMLU_LETTERS.index(m.group(1)) if m else -1
     return float(picked == ex["answer_idx"])
@@ -123,6 +128,8 @@ def _gsm8k_render(ex: Example) -> str:
 
 
 def _gsm8k_score(ex: Example, output: str) -> float:
+    # Last number in the generated text, matched against the gold answer.
+    # Relies on the model ending with the answer, as the prompt instructs.
     nums = re.findall(r"-?\d[\d.]*", output.replace(",", ""))
     if not nums:
         return 0.0
@@ -228,9 +235,9 @@ _SOURCES: dict[str, tuple[str, str, str]] = {
 def _subset_indices(n_total: int, k: int, seed: int) -> list[int]:
     """Deterministic sorted subset of ``range(n_total)`` of size ``k``.
 
-    ``k`` of 0 (or >= ``n_total``) selects everything.
+    ``k`` <= 0 (or >= ``n_total``) selects everything.
     """
-    if not k or k >= n_total:
+    if k <= 0 or k >= n_total:
         return list(range(n_total))
     idx = list(range(n_total))
     random.Random(seed).shuffle(idx)
@@ -283,8 +290,9 @@ def prepare_task(name: str, *, n: int = 150, seed: int = 42) -> Task:
 
     Args:
         name: A built-in task name.
-        n: Subset size (0 keeps the whole split).
-        seed: Seed for the subset draw.
+        n: Subset size; <= 0 keeps the whole split.
+        seed: Seed for the subset draw. The draw matches the study's
+            ``03_prepare_tasks`` for the same seed and split.
     """
     if name not in _SOURCES:
         raise KeyError(
@@ -301,13 +309,9 @@ def prepare_task(name: str, *, n: int = 150, seed: int = 42) -> Task:
     repo, config, split = _SOURCES[name]
     ds = load_dataset(repo, config, split=split)
     indices = _subset_indices(len(ds), n, seed)
-    return Task(
-        name=name,
-        examples=_build_examples(name, ds, indices),
-        render=_BUILTINS[name].render,
-        score=_BUILTINS[name].score,
-        metric=_BUILTINS[name].metric,
-        max_new_tokens=_BUILTINS[name].max_new_tokens,
+    return task_from_examples(
+        name,
+        _build_examples(name, ds, indices),
         source=f"{repo}:{config}:{split}",
         seed=seed,
     )
