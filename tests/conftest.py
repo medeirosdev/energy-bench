@@ -15,6 +15,10 @@ class FakeBackend(Backend):
     ``replies`` maps a prompt to its canned answer; anything not listed gets
     ``default_reply``. Set ``oom_on`` to a prompt to make ``generate`` raise
     :class:`BackendOOM` when that prompt appears.
+
+    For end-to-end timing tests, pass a :class:`VClock` and a :class:`FakeNvml`
+    plus ``gen_seconds`` / ``busy_w``: each ``generate`` call then advances the
+    clock and drives the fake power meter, so ``measure()`` sees real energy.
     """
 
     name = "fake"
@@ -27,12 +31,20 @@ class FakeBackend(Backend):
         vram: int | None = 2_000_000_000,
         uuid: str | None = "GPU-fake-0000",
         oom_on: str | None = None,
+        clock: "VClock | None" = None,
+        nvml: "FakeNvml | None" = None,
+        gen_seconds: float = 0.0,
+        busy_w: float | None = None,
     ) -> None:
         self.replies = replies or {}
         self.default_reply = default_reply
         self._vram = vram
         self._uuid = uuid
         self._oom_on = oom_on
+        self._clock = clock
+        self._nvml = nvml
+        self._gen_seconds = gen_seconds
+        self._busy_w = busy_w
         self.closed = False
         self.calls: list[tuple[list[str], int]] = []
 
@@ -42,6 +54,10 @@ class FakeBackend(Backend):
         if self.closed:
             raise RuntimeError("generate() after close()")
         self.calls.append((list(prompts), max_new_tokens))
+        if self._nvml is not None and self._busy_w is not None:
+            self._nvml.set_power(self._busy_w)
+        if self._clock is not None and self._gen_seconds:
+            self._clock.sleep(self._gen_seconds)
         out: list[Generation] = []
         for p in prompts:
             if self._oom_on is not None and self._oom_on in p:
