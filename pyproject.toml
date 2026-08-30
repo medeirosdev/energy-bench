@@ -30,6 +30,7 @@ dependencies = ["nvidia-ml-py>=12"]
 datasets = ["datasets>=2.14"]
 transformers = ["transformers>=5", "torch>=2.4", "accelerate>=1.0"]
 bnb = ["bitsandbytes>=0.43"]
+vllm = ["vllm>=0.6"]
 dev = ["pytest>=8"]
 
 [project.urls]
