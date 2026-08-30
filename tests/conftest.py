@@ -19,6 +19,8 @@ class FakeBackend(Backend):
     For end-to-end timing tests, pass a :class:`VClock` and a :class:`FakeNvml`
     plus ``gen_seconds`` / ``busy_w``: each ``generate`` call then advances the
     clock and drives the fake power meter, so ``measure()`` sees real energy.
+    ``idle_w_after`` drops the power rate back down when generate returns, so a
+    sweep's per-point idle baseline is not contaminated by the previous point.
     """
 
     name = "fake"
@@ -35,6 +37,7 @@ class FakeBackend(Backend):
         nvml: "FakeNvml | None" = None,
         gen_seconds: float = 0.0,
         busy_w: float | None = None,
+        idle_w_after: float | None = None,
     ) -> None:
         self.replies = replies or {}
         self.default_reply = default_reply
@@ -45,6 +48,7 @@ class FakeBackend(Backend):
         self._nvml = nvml
         self._gen_seconds = gen_seconds
         self._busy_w = busy_w
+        self._idle_w_after = idle_w_after
         self.closed = False
         self.calls: list[tuple[list[str], int]] = []
 
@@ -70,6 +74,8 @@ class FakeBackend(Backend):
                     output_tokens=min(max_new_tokens, max(1, len(text.split()))),
                 )
             )
+        if self._nvml is not None and self._idle_w_after is not None:
+            self._nvml.set_power(self._idle_w_after)
         return out
 
     def vram_bytes(self) -> int | None:
