@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "energy-bench"
+version = "0.0.0"
+description = "Reproducible energy measurement for local LLM inference"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [{ name = "Guilherme Medeiros" }]
+keywords = ["llm", "energy", "efficiency", "quantization", "benchmark", "nvml"]
+dependencies = []
+
+[project.optional-dependencies]
+datasets = ["datasets>=2.14"]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["energy_bench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

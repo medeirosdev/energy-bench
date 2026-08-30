@@ -1,0 +1,22 @@
+"""energy-bench: reproducible energy measurement for local LLM inference."""
+
+from energy_bench.config import MeasureConfig
+from energy_bench.task import (
+    BUILTIN_TASKS,
+    Task,
+    load_task,
+    prepare_task,
+    task_from_examples,
+)
+
+__version__ = "0.0.0"
+
+__all__ = [
+    "MeasureConfig",
+    "Task",
+    "BUILTIN_TASKS",
+    "load_task",
+    "prepare_task",
+    "task_from_examples",
+    "__version__",
+]
