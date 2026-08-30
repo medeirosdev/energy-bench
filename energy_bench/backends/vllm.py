@@ -40,6 +40,9 @@ _DTYPE = {"bf16": "bfloat16", "fp16": "float16", "int4": "bfloat16"}
 class VLLMBackend(Backend):
     """Load one model into a vLLM engine and generate from it.
 
+    The model must ship a chat template (vLLM's ``chat`` needs one) -- an
+    instruct model, as in the study.
+
     Args:
         model: HF repo id or a local path.
         precision: ``bf16`` / ``fp16`` / ``int4``. ``int4`` loads the weights
@@ -89,7 +92,7 @@ class VLLMBackend(Backend):
             ) from e
 
         self._torch = torch
-        self._SamplingParams = SamplingParams
+        self._sampling_cls = SamplingParams
         self._model_id = model
         self._precision = precision
         self._device = int(device)
@@ -141,7 +144,7 @@ class VLLMBackend(Backend):
         if not prompts:
             return []
 
-        sampling = self._SamplingParams(
+        sampling = self._sampling_cls(
             temperature=0.0, max_tokens=max_new_tokens
         )
         conversations = [[{"role": "user", "content": p}] for p in prompts]
@@ -154,7 +157,10 @@ class VLLMBackend(Backend):
         try:
             try:
                 outputs = self._llm.chat(conversations, sampling, **chat_kwargs)
-            except TypeError:
+            except TypeError as e:
+                # older vLLM without chat_template_kwargs; anything else is real
+                if not chat_kwargs or "chat_template_kwargs" not in str(e):
+                    raise
                 outputs = self._llm.chat(conversations, sampling)
             result: list[Generation] = []
             for out in outputs:
