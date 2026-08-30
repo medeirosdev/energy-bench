@@ -24,7 +24,7 @@ from energy_bench.task import (
     task_from_examples,
 )
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"
 
 __all__ = [
     "measure",

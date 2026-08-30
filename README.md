@@ -18,7 +18,7 @@ counter, an idle-power baseline subtracted from every reading, and the NVML
 handle matched to the GPU *by UUID* so a co-tenant's job on a shared node is
 never measured.
 
-> **Status: alpha** (`0.0.x`). The API can still move. `transformers` and `vllm`
+> **Status: alpha** (`0.1.x`). The API can still move. `transformers` and `vllm`
 > backends are implemented; the numbers have not yet been validated against the
 > original study's runs on real hardware.
 
